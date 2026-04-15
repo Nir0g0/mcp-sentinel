@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: sentinel
+      POSTGRES_DB: sentinel
+    ports:
+      - "5432:5432"
+    volumes:
+      - sentinel_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  sentinel:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      SENTINEL_DATABASE_URL: postgresql+asyncpg://sentinel:sentinel@db:5432/sentinel
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./config:/app/config:ro
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn sentinel.app:app --host 0.0.0.0 --port 8000"
+
+  dashboard:
+    build:
+      context: ./dashboard
+    depends_on:
+      - sentinel
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE: http://localhost:8000
+
+volumes:
+  sentinel_pgdata:

@@ -1,0 +1,10 @@
+# MCP Sentinel policies — first match wins.
+# Order: deny rules first, then allow rules, then implicit deny if no match.
+policies:
+  - client_id: "*"
+    tool_name: "shell.exec"
+    action: deny
+
+  - client_id: "*"
+    tool_name: "*"
+    action: allow
