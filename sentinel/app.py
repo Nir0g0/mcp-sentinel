@@ -1,13 +1,20 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import httpx
+from fastapi import FastAPI, Request
 
 from sentinel import __version__
+from sentinel.config import get_settings
+from sentinel.proxy import build_response, forward
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
-    yield
+async def lifespan(app: FastAPI):
+    app.state.http_client = httpx.AsyncClient()
+    try:
+        yield
+    finally:
+        await app.state.http_client.aclose()
 
 
 app = FastAPI(
@@ -21,3 +28,16 @@ app = FastAPI(
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
+
+
+@app.post("/mcp")
+async def mcp_proxy(request: Request):
+    settings = get_settings()
+    client: httpx.AsyncClient = request.app.state.http_client
+    result = await forward(
+        request,
+        upstream_url=settings.upstream_url,
+        client=client,
+        timeout=settings.request_timeout_seconds,
+    )
+    return build_response(result)
