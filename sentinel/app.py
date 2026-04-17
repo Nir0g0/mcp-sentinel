@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 
 from sentinel import __version__
+from sentinel.auth import require_auth
 from sentinel.config import get_settings
 from sentinel.proxy import build_response, forward
 
@@ -31,7 +32,7 @@ async def health() -> dict[str, str]:
 
 
 @app.post("/mcp")
-async def mcp_proxy(request: Request):
+async def mcp_proxy(request: Request, claims: dict = Depends(require_auth)):
     settings = get_settings()
     client: httpx.AsyncClient = request.app.state.http_client
     result = await forward(
@@ -40,4 +41,5 @@ async def mcp_proxy(request: Request):
         client=client,
         timeout=settings.request_timeout_seconds,
     )
+    request.state.client_id = claims.get("client_id")
     return build_response(result)

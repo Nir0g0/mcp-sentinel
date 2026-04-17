@@ -11,6 +11,7 @@ from sentinel.config import get_settings
 def upstream_url(monkeypatch):
     url = "http://upstream.test/mcp"
     monkeypatch.setenv("SENTINEL_UPSTREAM_URL", url)
+    monkeypatch.setenv("SENTINEL_AUTH_ENABLED", "false")
     get_settings.cache_clear()
     yield url
     get_settings.cache_clear()
