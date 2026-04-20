@@ -26,6 +26,10 @@ async def temp_db(monkeypatch):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
+    # Dispose the engine so each TestClient loop creates its own bound to that loop.
+    # Required because aiosqlite connections are loop-bound.
+    await db_module.reset_engine()
+
     yield url
 
     await db_module.reset_engine()

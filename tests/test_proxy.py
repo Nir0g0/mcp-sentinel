@@ -8,7 +8,7 @@ from sentinel.config import get_settings
 
 
 @pytest.fixture
-def upstream_url(monkeypatch):
+def upstream_url(monkeypatch, temp_db):
     url = "http://upstream.test/mcp"
     monkeypatch.setenv("SENTINEL_UPSTREAM_URL", url)
     monkeypatch.setenv("SENTINEL_AUTH_ENABLED", "false")

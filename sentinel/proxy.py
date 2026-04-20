@@ -8,8 +8,8 @@ import httpx
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
-# Headers we never copy back to the client. Hop-by-hop per RFC 7230 + content-encoding,
-# which httpx already decodes on our side.
+# Hop-by-hop per RFC 7230, plus content-encoding/content-length which httpx already
+# handles on the way out.
 _HOP_BY_HOP = {
     "connection",
     "keep-alive",
@@ -23,7 +23,6 @@ _HOP_BY_HOP = {
     "content-length",
 }
 
-# Headers we forward upstream from the inbound request.
 _FORWARDED_REQUEST_HEADERS = {"content-type", "accept", "authorization", "mcp-protocol-version"}
 
 
@@ -35,19 +34,21 @@ class ProxyResult:
     upstream_error: str | None = None
 
 
-async def forward(
-    request: Request,
-    upstream_url: str,
-    client: httpx.AsyncClient,
-    timeout: float = 30.0,
-) -> ProxyResult:
-    body = await request.body()
-
+def select_request_headers(request: Request) -> dict[str, str]:
     headers = {
         k: v for k, v in request.headers.items() if k.lower() in _FORWARDED_REQUEST_HEADERS
     }
     headers.setdefault("content-type", "application/json")
+    return headers
 
+
+async def forward(
+    body: bytes,
+    headers: dict[str, str],
+    upstream_url: str,
+    client: httpx.AsyncClient,
+    timeout: float = 30.0,
+) -> ProxyResult:
     start = time.perf_counter()
     try:
         upstream_response = await client.post(
@@ -70,12 +71,7 @@ async def forward(
     )
 
 
-def build_response(result: ProxyResult, upstream_response_headers: dict | None = None) -> Response:
-    headers = {}
-    if upstream_response_headers:
-        for k, v in upstream_response_headers.items():
-            if k.lower() not in _HOP_BY_HOP:
-                headers[k] = v
+def build_response(result: ProxyResult) -> Response:
     if result.upstream_error is not None:
         return JSONResponse(
             status_code=result.status_code,
@@ -85,5 +81,4 @@ def build_response(result: ProxyResult, upstream_response_headers: dict | None =
         content=result.body,
         status_code=result.status_code,
         media_type="application/json",
-        headers=headers,
     )
