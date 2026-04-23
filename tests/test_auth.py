@@ -10,7 +10,7 @@ from sentinel.config import Settings, get_settings
 
 
 @pytest.fixture
-def auth_settings(monkeypatch):
+def auth_settings(monkeypatch, temp_db):
     monkeypatch.setenv("SENTINEL_AUTH_ENABLED", "true")
     monkeypatch.setenv("SENTINEL_JWT_SECRET", "test-secret-not-for-prod")
     monkeypatch.setenv("SENTINEL_JWT_AUDIENCE", "mcp-sentinel")
