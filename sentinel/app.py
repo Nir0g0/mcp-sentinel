@@ -2,18 +2,21 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from sentinel import __version__
 from sentinel.audit import extract_method_and_tool, record_call
 from sentinel.auth import require_auth
 from sentinel.config import get_settings
 from sentinel.db import get_sessionmaker
+from sentinel.policy import load_policies
 from sentinel.proxy import build_response, forward, select_request_headers
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.http_client = httpx.AsyncClient()
+    app.state.policies = load_policies(get_settings().policy_file)
     try:
         yield
     finally:
@@ -41,6 +44,29 @@ async def mcp_proxy(request: Request, claims: dict = Depends(require_auth)):
     body = await request.body()
     headers = select_request_headers(request)
     method, tool_name = extract_method_and_tool(body)
+    client_id = claims.get("client_id")
+
+    sm = get_sessionmaker()
+    policies = request.app.state.policies
+
+    decision = policies.evaluate(client_id=client_id, tool_name=tool_name)
+    if decision == "deny":
+        async with sm() as session:
+            await record_call(
+                session,
+                client_id=client_id,
+                method=method,
+                tool_name=tool_name,
+                input_body=body,
+                output_body=b"",
+                latency_ms=0,
+                status="rejected",
+                error_msg=f"policy denied {tool_name or method}",
+            )
+        return JSONResponse(
+            status_code=403,
+            content={"error": "policy denied", "tool": tool_name, "method": method},
+        )
 
     result = await forward(
         body=body,
@@ -53,11 +79,10 @@ async def mcp_proxy(request: Request, claims: dict = Depends(require_auth)):
     status_label = (
         "error" if result.upstream_error else ("ok" if result.status_code < 400 else "error")
     )
-    sm = get_sessionmaker()
     async with sm() as session:
         await record_call(
             session,
-            client_id=claims.get("client_id"),
+            client_id=client_id,
             method=method,
             tool_name=tool_name,
             input_body=body,
