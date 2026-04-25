@@ -7,7 +7,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sentinel.models import AuditLog
+from sentinel.detector import Signal
+from sentinel.models import AnomalyEvent, AuditLog
 
 
 def sha256_hex(payload: bytes) -> str:
@@ -49,6 +50,7 @@ async def record_call(
     latency_ms: int,
     status: str,
     error_msg: str | None = None,
+    signals: list[Signal] | None = None,
 ) -> AuditLog:
     log = AuditLog(
         client_id=client_id,
@@ -61,6 +63,17 @@ async def record_call(
         error_msg=error_msg,
     )
     session.add(log)
+    await session.flush()  # populate log.id for FK below
+    if signals:
+        for s in signals:
+            session.add(
+                AnomalyEvent(
+                    audit_log_id=log.id,
+                    detector="heuristic",
+                    signal=f"{s.name}: {s.excerpt}",
+                    severity=s.severity,
+                )
+            )
     await session.commit()
     await session.refresh(log)
     return log

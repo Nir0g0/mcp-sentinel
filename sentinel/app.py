@@ -9,6 +9,7 @@ from sentinel.audit import extract_method_and_tool, record_call
 from sentinel.auth import require_auth
 from sentinel.config import get_settings
 from sentinel.db import get_sessionmaker
+from sentinel.detector import analyze as analyze_for_injection
 from sentinel.policy import load_policies
 from sentinel.proxy import build_response, forward, select_request_headers
 
@@ -68,6 +69,12 @@ async def mcp_proxy(request: Request, claims: dict = Depends(require_auth)):
             content={"error": "policy denied", "tool": tool_name, "method": method},
         )
 
+    signals = (
+        analyze_for_injection(body.decode("utf-8", errors="replace"))
+        if settings.detector_enabled
+        else []
+    )
+
     result = await forward(
         body=body,
         headers=headers,
@@ -76,9 +83,15 @@ async def mcp_proxy(request: Request, claims: dict = Depends(require_auth)):
         timeout=settings.request_timeout_seconds,
     )
 
-    status_label = (
-        "error" if result.upstream_error else ("ok" if result.status_code < 400 else "error")
-    )
+    if result.upstream_error:
+        status_label = "error"
+    elif result.status_code >= 400:
+        status_label = "error"
+    elif signals:
+        status_label = "flagged"
+    else:
+        status_label = "ok"
+
     async with sm() as session:
         await record_call(
             session,
@@ -90,6 +103,7 @@ async def mcp_proxy(request: Request, claims: dict = Depends(require_auth)):
             latency_ms=result.latency_ms,
             status=status_label,
             error_msg=result.upstream_error,
+            signals=signals,
         )
 
     return build_response(result)
