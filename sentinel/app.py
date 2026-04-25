@@ -2,9 +2,11 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from sentinel import __version__
+from sentinel.api import router as api_router
 from sentinel.audit import extract_method_and_tool, record_call
 from sentinel.auth import require_auth
 from sentinel.config import get_settings
@@ -30,6 +32,16 @@ app = FastAPI(
     description="Security and observability proxy for MCP servers",
     lifespan=lifespan,
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router)
 
 
 @app.get("/health")
