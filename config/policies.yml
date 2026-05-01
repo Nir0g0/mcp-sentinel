@@ -1,4 +1,4 @@
-# MCP Sentinel policies — first match wins.
+# MCP Sentinel policies. First match wins.
 # Order: deny rules first, then allow rules, then implicit deny if no match.
 policies:
   - client_id: "*"

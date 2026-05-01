@@ -1,12 +1,12 @@
-# MCP Sentinel — Spec
+# MCP Sentinel Spec
 
 ## Problem
 
-MCP (Model Context Protocol) lets LLM agents call tools on remote servers. That's powerful. It's also a blind spot: most teams deploying MCP have no idea what tools their agents are calling, with what inputs, or whether those calls are authorized. The official MCP 2026 roadmap explicitly flags "audit trails and observability" and "enterprise auth" as the two biggest open gaps in the ecosystem. When an agent goes wrong in production — and they do — you need to know what it did.
+MCP (Model Context Protocol) lets LLM agents call tools on remote servers. That's powerful. It's also a blind spot: most teams deploying MCP have no idea what tools their agents are calling, with what inputs, or whether those calls are authorized. The official MCP 2026 roadmap explicitly flags "audit trails and observability" and "enterprise auth" as the two biggest open gaps in the ecosystem. When an agent goes wrong in production, you need to know what it did.
 
 ## Solution
 
-MCP Sentinel is a transparent proxy that sits between any MCP client and server. It logs every tool call with full context, enforces OAuth 2.0 auth policies, detects prompt injection attempts in tool descriptions and inputs, and surfaces everything in a live React dashboard. Drop it in front of any existing MCP server with one config change — no modifications to client or server required.
+MCP Sentinel is a transparent proxy that sits between any MCP client and server. It logs every tool call with full context, enforces OAuth 2.0 auth policies, detects prompt injection attempts in tool descriptions and inputs, and surfaces everything in a live React dashboard. Drop it in front of any existing MCP server with one config change. No modifications to client or server required.
 
 ## User Stories
 
@@ -47,14 +47,14 @@ MCP Sentinel is a transparent proxy that sits between any MCP client and server.
 
 ## Tech Stack
 
-- **Python / FastAPI** — proxy and API layer; async-native, fits the streaming nature of MCP
-- **MCP Python SDK** (`mcp`) — parse and re-emit MCP JSON-RPC messages correctly
-- **PostgreSQL** — structured audit logs with queryable fields; TimescaleDB-compatible schema for time-series metrics
-- **SQLAlchemy + Alembic** — ORM and migrations
-- **React + Vite + Tailwind** — dashboard; Recharts for time-series graphs
-- **httpx** — async HTTP client for forwarding to upstream MCP server
-- **python-jose** — JWT/OAuth token validation
-- **Docker Compose** — one-command local setup
+- **Python / FastAPI**: proxy and API layer. Async-native, fits the streaming nature of MCP
+- **MCP Python SDK** (`mcp`): parse and re-emit MCP JSON-RPC messages correctly
+- **PostgreSQL**: structured audit logs with queryable fields. TimescaleDB-compatible schema for time-series metrics
+- **SQLAlchemy + Alembic**: ORM and migrations
+- **React + Vite + Tailwind**: dashboard. Recharts for time-series graphs
+- **httpx**: async HTTP client for forwarding to upstream MCP server
+- **python-jose**: JWT/OAuth token validation
+- **Docker Compose**: one-command local setup
 
 ## Data Model
 
@@ -96,26 +96,26 @@ policies (
 ## API / Interface
 
 **Proxy endpoints (transparent forwarding):**
-- `POST /mcp` — main MCP JSON-RPC endpoint; all requests pass through here
+- `POST /mcp`: main MCP JSON-RPC endpoint. All requests pass through here
 
 **Dashboard REST API:**
-- `GET /api/calls?limit=50&offset=0` — paginated audit log
-- `GET /api/calls/stats?window=1h` — call volume, error rate, latency p50/p95 per tool
-- `GET /api/anomalies?limit=20` — recent anomaly events
-- `GET /api/policies` — list current policies
-- `POST /api/policies` — create/update a policy
+- `GET /api/calls?limit=50&offset=0`: paginated audit log
+- `GET /api/calls/stats?window=1h`: call volume, error rate, latency p50/p95 per tool
+- `GET /api/anomalies?limit=20`: recent anomaly events
+- `GET /api/policies`: list current policies
+- `POST /api/policies`: create/update a policy
 
 **Dashboard UI screens:**
-1. **Live Feed** — streaming table of recent tool calls, color-coded by status
-2. **Metrics** — per-tool call volume, latency, error rate over time (Recharts)
-3. **Anomalies** — flagged events with detector reasoning
-4. **Policies** — read/write config for allow/deny rules
+1. **Live Feed**: streaming table of recent tool calls, color-coded by status
+2. **Metrics**: per-tool call volume, latency, error rate over time (Recharts)
+3. **Anomalies**: flagged events with detector reasoning
+4. **Policies**: read/write config for allow/deny rules
 
 ## Out of Scope
 
 - Support for MCP transports other than HTTP/SSE (stdio transport is not proxied)
 - Multi-tenant SaaS deployment (single-team local/self-hosted only)
-- LLM-based detection enabled by default (requires API key; heuristic-only is the default)
+- LLM-based detection enabled by default (requires API key. Heuristic-only is the default)
 - Storing raw inputs/outputs in DB (hashes only, for privacy)
 - Rate limiting (out of scope for v1)
 
@@ -130,13 +130,13 @@ policies (
 
 ## Milestones
 
-1. **Project scaffold** — repo structure, Dockerfile, docker-compose, pyproject.toml, env config (~2h)
-2. **Database schema + migrations** — SQLAlchemy models, Alembic setup, seed script (~2h)
-3. **Core proxy** — FastAPI app that forwards MCP JSON-RPC calls to upstream server, e2e test (~3h)
-4. **Auth middleware** — OAuth Bearer token validation, reject unauthorized, unit tests (~2h)
-5. **Audit logger** — write structured log entries on every proxied call, integration test (~2h)
-6. **Policy engine** — YAML config file, allow/deny evaluation, unit tests (~2h)
-7. **Injection detector** — heuristic rules (keyword patterns, suspicious structures), unit tests (~3h)
-8. **Dashboard API** — REST endpoints over audit DB, Pydantic response models (~2h)
-9. **React dashboard** — Vite scaffold, live feed table, metrics charts, anomalies tab (~4h)
-10. **Docker + README** — complete docker-compose, full README with setup/usage/architecture (~2h)
+1. **Project scaffold**: repo structure, Dockerfile, docker-compose, pyproject.toml, env config (~2h)
+2. **Database schema + migrations**: SQLAlchemy models, Alembic setup, seed script (~2h)
+3. **Core proxy**: FastAPI app that forwards MCP JSON-RPC calls to upstream server, e2e test (~3h)
+4. **Auth middleware**: OAuth Bearer token validation, reject unauthorized, unit tests (~2h)
+5. **Audit logger**: write structured log entries on every proxied call, integration test (~2h)
+6. **Policy engine**: YAML config file, allow/deny evaluation, unit tests (~2h)
+7. **Injection detector**: heuristic rules (keyword patterns, suspicious structures), unit tests (~3h)
+8. **Dashboard API**: REST endpoints over audit DB, Pydantic response models (~2h)
+9. **React dashboard**: Vite scaffold, live feed table, metrics charts, anomalies tab (~4h)
+10. **Docker + README**: complete docker-compose, full README with setup/usage/architecture (~2h)
