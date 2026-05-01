@@ -1,8 +1,8 @@
 """Heuristic prompt-injection detector.
 
-The goal is to flag obvious patterns and keep false positives low. Anything
-subtle is out of scope for the heuristic — that's what the optional LLM
-detector (deferred to a later milestone) is for.
+Flag obvious patterns, keep false positives low. Anything subtle is out of
+scope here. The optional LLM-based detector (TODO, off by default) is meant
+to handle that.
 """
 from __future__ import annotations
 

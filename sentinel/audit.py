@@ -19,7 +19,7 @@ def extract_method_and_tool(raw_body: bytes) -> tuple[str, str | None]:
     """Pull the JSON-RPC method and (if applicable) the called tool's name.
 
     Returns ('-', None) if the body isn't parseable JSON. The proxy still records
-    the call — we just lose method-level granularity.
+    the call, we just lose method-level granularity.
     """
     if not raw_body:
         return "-", None
